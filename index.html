@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>SÖYÜDLÜ REYS</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172536;background:#eef3f7}
+*{box-sizing:border-box}body{margin:0}.top{background:#10243a;color:#fff;padding:22px 16px}
+.top h1{font-size:22px;margin:0 0 5px}.top p{margin:0;color:#c8d6e4;font-size:13px}
+main{max-width:850px;margin:auto;padding:16px}.card{background:#fff;border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px #152b3b12}
+h2{font-size:17px;margin:0 0 14px}label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,button{font:inherit}input,select{width:100%;padding:12px;border:1px solid #cbd5df;border-radius:9px;background:#fff;color:#172536}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vehicle{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:7px}
+button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:pointer}
+.primary{background:#087b55;color:white;width:100%;margin-top:14px}.secondary{background:#e8eef4;color:#172536}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f0f5f8;padding:12px;border-radius:10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:#526477}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #e6ebef}th{color:#526477}
+.note{font-size:12px;color:#607184;line-height:1.5}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}
+#login{max-width:430px;margin:40px auto}.danger{background:#fff0ef;color:#a52b24}.tag{font-size:11px;background:#e9f5ef;color:#087b55;border-radius:20px;padding:4px 8px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header class="top"><h1>SÖYÜDLÜ REYS</h1><p>Yükləmə və Daşıma Qeydiyyat Sistemi</p></header>
+<main>
+<section id="login" class="card">
+<h2>Sistemə giriş</h2>
+<label>İstifadəçi kodu</label><input id="loginCode" autocomplete="username" placeholder="Məsələn: operator">
+<label>Şifrə</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Şifrə">
+<button class="primary" onclick="login()">Daxil ol</button>
+<p class="note">İlkin sınaq girişi: operator / 1234. Bu, yalnız bu cihazda işləyən prototip girişidir; real çoxistifadəçili təhlükəsizlik üçün server qurulmalıdır.</p>
+</section>
+<section id="app" class="hidden">
+<div class="card">
+<div class="stats">
+<div class="stat"><b id="total">0</b><span>Ümumi reys</span></div>
+<div class="stat"><b id="today">0</b><span>Bugünkü reys</span></div>
+<div class="stat"><b id="vehicles">0</b><span>Avtomobil</span></div>
+</div>
+<div class="actions"><button class="secondary" onclick="exportCSV()">Excel/CSV yüklə</button><button class="secondary" onclick="logout()">Çıxış</button></div>
+</div>
+<div class="card">
+<h2>Yeni reys qeydiyyatı <span class="tag">Avtomatik sayım</span></h2>
+<div class="grid">
+<div><label>Tarix və saat</label><input id="date" type="datetime-local"></div>
+<div><label>Poliqon</label><input id="polygon" placeholder="Poliqon kodu / adı"></div>
+</div>
+<label>Avtomobil nömrəsi</label>
+<div class="vehicle">
+<input id="plate1" maxlength="2" placeholder="XX" aria-label="Rayon kodu">
+<input id="plate2" maxlength="2" placeholder="☆☆" aria-label="Seriya">
+<input id="plate3" maxlength="3" placeholder="XXX" aria-label="Nömrə">
+</div>
+<div class="grid">
+<div><label>Material növü</label><select id="material">
+<option>HL</option><option>ML</option><option>LL</option><option>WL</option>
+<option>HL 1</option><option>ML 1</option><option>LL 1</option><option>WL 1</option>
+<option>HL 2</option><option>ML 2</option><option>LL 2</option><option>WL 2</option>
+</select></div>
+<div><label>Yükləmə sahəsi / qeyd</label><input id="loading" placeholder="İstəyə bağlı"></div>
+</div>
+<label>Qeyd</label><input id="remark" placeholder="Əlavə məlumat">
+<button class="primary" onclick="addTrip()">Reysi yadda saxla</button>
+<p class="note">Reys sayı ayrıca daxil edilmir: hər yadda saxlanan qeyd 1 reys kimi avtomatik hesablanır.</p>
+</div>
+<div class="card">
+<h2>Reys tarixçəsi</h2>
+<div class="grid">
+<div><label>Poliqona görə axtar</label><input id="filterPolygon" oninput="render()" placeholder="Poliqon"></div>
+<div><label>Maşın nömrəsinə görə axtar</label><input id="filterPlate" oninput="render()" placeholder="XX-☆☆-XXX"></div>
+</div>
+<div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Tarix</th><th>Maşın</th><th>Poliqon</th><th>Material</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="empty">Hələ reys qeydə alınmayıb.</p>
+</div>
+<div class="card"><h2>Məlumatların saxlanması</h2><p class="note">Bu ilkin versiya məlumatları yalnız istifadə olunan brauzerin yaddaşında saxlayır. Brauzer məlumatları silinərsə qeydlər itə bilər. Eyni məlumatların müxtəlif telefonlarda görünməsi, rəhbərlik üçün ayrıca səlahiyyətlər və şifrələrin təhlükəsiz dəyişdirilməsi üçün server və verilənlər bazası əlavə edilməlidir.</p><button class="secondary danger" onclick="clearData()">Bu cihazdakı bütün qeydləri sil</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let trips=JSON.parse(localStorage.getItem('soyudluTrips')||'[]');
+function login(){if($('loginCode').value.trim()==='operator'&&$('loginPass').value==='1234'){$('login').classList.add('hidden');$('app').classList.remove('hidden');$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);render()}else alert('Kod və ya şifrə yanlışdır.')}
+function logout(){$('app').classList.add('hidden');$('login').classList.remove('hidden')}
+function plate(){return [$('plate1').value.trim().toUpperCase(),$('plate2').value.trim().toUpperCase(),$('plate3').value.trim().toUpperCase()].filter(Boolean).join('-')}
+function addTrip(){
+ const p=plate(),poly=$('polygon').value.trim();
+ if(!p||!poly){alert('Avtomobil nömrəsini və poliqonu daxil edin.');return}
+ trips.unshift({id:Date.now(),date:$('date').value,plate:p,polygon:poly,material:$('material').value,loading:$('loading').value,remark:$('remark').value});
+ localStorage.setItem('soyudluTrips',JSON.stringify(trips));
+ ['plate1','plate2','plate3','remark'].forEach(x=>$(x).value='');render();alert('Reys yadda saxlanıldı.');
+}
+function render(){
+ const fp=$('filterPolygon').value.toLowerCase(),fv=$('filterPlate').value.toLowerCase();
+ const filtered=trips.filter(t=>t.polygon.toLowerCase().includes(fp)&&t.plate.toLowerCase().includes(fv));
+ $('rows').innerHTML=filtered.map(t=>`<tr><td>${new Date(t.date).toLocaleString('az-AZ')}</td><td>${esc(t.plate)}</td><td>${esc(t.polygon)}</td><td>${esc(t.material)}</td></tr>`).join('');
+ $('empty').classList.toggle('hidden',filtered.length>0);
+ $('total').textContent=trips.length;
+ const today=new Date().toISOString().slice(0,10);$('today').textContent=trips.filter(t=>t.date.slice(0,10)===today).length;
+ $('vehicles').textContent=new Set(trips.map(t=>t.plate)).size;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function exportCSV(){const data=[['Tarix','Avtomobil','Poliqon','Material','Yükləmə sahəsi','Qeyd'],...trips.map(t=>[t.date,t.plate,t.polygon,t.material,t.loading,t.remark])];const csv='\ufeff'+data.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='soyudlu-reys.csv';a.click();URL.revokeObjectURL(a.href)}
+function clearData(){if(confirm('Bütün reys qeydləri silinsin?')){trips=[];localStorage.removeItem('soyudluTrips');render()}}
+</script>
+</body></html>
